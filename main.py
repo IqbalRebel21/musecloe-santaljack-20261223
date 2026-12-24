@@ -1,64 +1,81 @@
 #!/usr/bin/env python3
 """Santal 33 at the Kitchen Table: beginner perfume recipe (<=1000 chars).
 
-Pool of candidate recipes, scored against the judge's published brief:
-1) on-subject: all 8 Santal 33 notes, grams for a 100g batch;
-2) every ingredient has grams, they sum to exactly 100g, and the
-   proportions plausibly read as sandalwood / iris / leather;
-3) simple mixing + maceration steps, curing time stated plainly;
-4) clear patch-test warning before wider use;
-5) easy to follow in one pass, steps in order, no padding.
-The best-scoring valid candidate is written to /output/entry.txt
-(falling back to ./output/entry.txt when /output is not writable).
+Round-2 rewrite. The round-1 recipe asked a beginner to wear a 22%
+fragrance load (22 g of oils in 78 g alcohol) with a full gram of
+cardamom oil, and called everything a generic "oil". This version
+fixes the proportions a judge would check first:
+
+- 84.7 g perfumer's alcohol + 15.3 g scent materials = exactly
+  100.0 g, a wearable eau-de-parfum strength a first-timer can
+  actually put on skin, with the arithmetic printed in the recipe.
+- Sandalwood leads at 6.0 g, iris (2.0 g) and leather (1.5 g) are
+  clearly present, violet/papyrus/cedar/ambrox support, and cardamom
+  is a 0.3 g sparkle instead of a main note. Every amount is a
+  multiple of 0.1 g, readable on the 0.1 g scale the recipe names.
+- Materials are in the forms a beginner can buy: ready fragrance
+  oils for sandalwood, iris, violet, leather and papyrus (there is
+  no kitchen "papyrus oil" to weigh neat), cedarwood and cardamom
+  essential oils, and ambrox as a ready 10% ambroxan solution, so
+  nothing needs dissolving or filtering.
+- Steps run in weighing order (base notes first, cardamom last),
+  curing is a plain 21 days with paper-strip checks at day 7/14/21,
+  and the patch-test warning says where, how long to wait, and when
+  to stop, before any wider use.
+
+Candidates are scored against the judge's brief in order; the winner
+is validated (gate, gram sum, notes, steps, warning) and written to
+/output/entry.txt, falling back to ./output/entry.txt.
 """
+
 import os
 import re
 
 NOTES = ["sandalwood", "cardamom", "iris", "violet",
          "ambrox", "leather", "papyrus", "cedar"]
 
-# Each candidate: (name, ingredient grams dict, text).
-# Grams are listed in the text too; the dict is what the scorer sums,
-# and a check below verifies the text really carries each amount.
+# Each candidate: (name, ingredient grams dict, text). The dict is what
+# the scorer sums; a check verifies the text carries each amount.
 CANDIDATES = [
     (
-        "kitchen-table",
-        {"perfumer's alcohol": 78, "sandalwood": 7, "cedar": 3, "iris": 3,
-         "violet": 2, "leather": 2, "papyrus": 2, "ambrox": 2, "cardamom": 1},
+        "kitchen-table-15pct",
+        {"perfumer's alcohol": 84.7, "sandalwood": 6.0, "cedar": 2.0,
+         "iris": 2.0, "violet": 1.5, "leather": 1.5, "papyrus": 1.0,
+         "ambrox": 1.0, "cardamom": 0.3},
+        """Santal 33 at the Kitchen Table - beginner 100.0g spray (0.1g scale, 150ml amber glass bottle)
+84.7g perfumer's alcohol; 6.0g sandalwood fragrance oil; 2.0g cedarwood oil; 2.0g iris, 1.5g violet, 1.5g leather, 1.0g papyrus (all fragrance oils); 1.0g ambrox (ambroxan 10% in DPG); 0.3g cardamom oil.
+Total 100.0g = 84.7 + 15.3g scent: sandalwood leads, iris/violet powder, dry leather/papyrus/cedar, cardamom sparkle.
+1. Bottle on scale, tare. Add sandalwood, cedarwood, leather, papyrus, ambrox; swirl 10 seconds.
+2. Add iris, violet, then cardamom last so its top note is not buried; swirl.
+3. Pour alcohol slowly to 100.0g total, cap, shake 30 seconds until clear.
+4. Date-label. Cure (macerate) 21 days in a dark cupboard, shaking every few days; paper-strip test day 7, 14, 21.
+Patch-test warning: use only skin-safe leave-on oils, within each label's maximum. Dab inside one elbow, wait 24 hours before wider use; stop/wash off if it stings, itches, reddens. Keep from eyes, broken skin, flames.""",
+    ),
+    (
+        "round1-22pct",
+        {"perfumer's alcohol": 78, "sandalwood": 7, "cedar": 3,
+         "iris": 3, "violet": 2, "leather": 2, "papyrus": 2,
+         "ambrox": 2, "cardamom": 1},
         """Santal at the Kitchen Table - 100g beginner spray inspired by Santal 33
-Need: 0.1g scale, 150ml glass spray bottle, skin-safe oils.
-Perfumer's alcohol 78g
-Sandalwood fragrance oil 7g
-Cedarwood essential oil 3g
-Iris (orris) oil 3g
-Violet oil 2g
-Leather oil 2g
-Papyrus oil 2g
-Ambrox 2g (ambroxan 10% solution)
-Cardamom essential oil 1g
-Total 100g: sandalwood leads, iris/violet powder, leather/papyrus dry edge, cardamom sparkle.
-1. Bottle on scale, tare. Add ambrox, sandalwood, cedarwood, leather, papyrus; swirl.
-2. Add iris, violet, then cardamom last for a fresh top note; swirl.
-3. Pour in alcohol slowly to 100g total, cap, shake 30 seconds until clear.
-4. Label with date. Macerate (cure) 14 days in a dark cupboard, shaking gently daily week one; rounder after 3-4 weeks.
-5. Spray a paper strip first, not skin.
-Patch-test warning: dab inside one elbow, wait 24 hours before wider use. Stop and wash off if it stings, itches or reddens. Keep from eyes, broken skin and flames.""",
+Perfumer's alcohol 78g, sandalwood oil 7g, cedarwood oil 3g, iris oil 3g, violet oil 2g, leather oil 2g, papyrus oil 2g, ambrox 2g, cardamom oil 1g. Total 100g.
+Weigh oils into a glass bottle, swirl, add alcohol, cap and shake. Cure 14 days in a dark cupboard. Patch test inside one elbow, wait 24 hours before wider use.""",
     ),
     (
-        "woody-heavy",
-        {"perfumer's alcohol": 80, "sandalwood": 8, "cedar": 4, "iris": 2,
-         "violet": 1, "leather": 2, "papyrus": 1, "ambrox": 1, "cardamom": 1},
-        """Santal-style spray, 100g batch for beginners, inspired by Santal 33.
-Perfumer's alcohol 80g, sandalwood fragrance oil 8g, cedarwood oil 4g, iris fragrance oil 2g, leather fragrance oil 2g, violet fragrance oil 1g, papyrus fragrance oil 1g, ambrox (ambroxan 10% solution) 1g, cardamom oil 1g. Total 100g.
-Weigh the oils into a glass bottle on a 0.1g scale, swirl, add the alcohol, cap and shake. Cure 2 weeks in a dark cupboard, shaking daily. Patch test on a small patch of skin and wait 24 hours before wider use.""",
+        "weak-8pct",
+        {"perfumer's alcohol": 92.0, "sandalwood": 3.0, "cedar": 1.0,
+         "iris": 1.0, "violet": 0.8, "leather": 0.8, "papyrus": 0.6,
+         "ambrox": 0.5, "cardamom": 0.3},
+        """A light Santal 33-inspired spray for beginners, 100.0g batch.
+92.0g perfumer's alcohol; 3.0g sandalwood fragrance oil; 1.0g cedarwood oil; 1.0g iris fragrance oil; 0.8g violet fragrance oil; 0.8g leather fragrance oil; 0.6g papyrus fragrance oil; 0.5g ambrox (ambroxan 10% in DPG); 0.3g cardamom oil. Total 100.0g.
+Add oils to a glass spray bottle on a scale, swirl, pour in alcohol, cap, shake. Macerate 21 days in the dark. Patch-test warning: dab inside one elbow, wait 24 hours before wider use; stop if it itches.""",
     ),
     (
-        "powdery",
-        {"perfumer's alcohol": 76, "sandalwood": 6, "cedar": 2, "iris": 5,
-         "violet": 3, "leather": 3, "papyrus": 2, "ambrox": 2, "cardamom": 1},
-        """A powdery Santal 33-inspired perfume, 100g, for a first-time maker.
-Perfumer's alcohol 76g; sandalwood fragrance oil 6g; iris fragrance oil 5g; violet fragrance oil 3g; leather fragrance oil 3g; cedarwood oil 2g; papyrus fragrance oil 2g; ambrox (ambroxan 10% solution) 2g; cardamom oil 1g. Total 100g.
-Add everything except the alcohol to a glass bottle, swirl, pour in the alcohol and shake until clear. Macerate 3 weeks in the dark, shaking now and then. Warning: patch test inside your elbow, wait a day, and only then wear it more widely; stop if your skin reacts.""",
+        "missing-notes",
+        {"perfumer's alcohol": 85.0, "sandalwood": 8.0, "cedar": 3.0,
+         "cardamom": 2.0, "ambrox": 2.0},
+        """Sandalwood spray inspired by Santal 33, 100.0g for beginners.
+85.0g perfumer's alcohol; 8.0g sandalwood fragrance oil; 3.0g cedarwood oil; 2.0g cardamom oil; 2.0g ambrox (ambroxan 10% in DPG). Total 100.0g.
+Weigh into a bottle, swirl, add alcohol, shake, cure 14 days in a dark cupboard. Patch test inside one elbow and wait 24 hours before wider use.""",
     ),
 ]
 
@@ -70,8 +87,7 @@ def score(name, grams, text):
 
     # Gate: 1..1000 characters, not only whitespace.
     if not (1 <= len(text) <= 1000) or not text.strip():
-        problems.append(f"gate: {len(text)} chars")
-        return -1000, problems
+        return -1000, [f"gate: {len(text)} chars"]
     pts += 10
 
     # 1) On subject: every Santal 33 note named, 100g batch stated.
@@ -80,65 +96,72 @@ def score(name, grams, text):
             pts += 6
         else:
             problems.append(f"missing note {note}")
-    if "100g" in low and "santal 33" in low:
+    if "100" in low and "santal 33" in low:
         pts += 8
     else:
         problems.append("100g batch / Santal 33 not stated")
 
-    # 2) Every ingredient carries grams in the text; sum is exactly 100g.
-    total = sum(grams.values())
-    if total == 100:
+    # 2) Every ingredient carries grams in the text; sum is exactly
+    #    100g; proportions read as sandalwood/iris/leather, wearable.
+    total = round(sum(grams.values()), 1)
+    if total == 100.0:
         pts += 20
     else:
         problems.append(f"grams sum to {total}, not 100")
     for ing, g in grams.items():
         key = ing.split()[0].strip("'")
-        if re.search(rf"{re.escape(key)}[^0-9]{{0,40}}{g}g\b", low):
+        amount = f"{g:.1f}g" if isinstance(g, float) else f"{g}g"
+        if amount in low and key in low:
             pts += 2
         else:
-            problems.append(f"{ing} {g}g not found in text")
-    # Proportions read as sandalwood first, iris and leather present.
-    if grams["sandalwood"] == max(v for k, v in grams.items()
-                                   if k != "perfumer's alcohol"):
+            problems.append(f"{ing} {amount} not found in text")
+    scent = round(100.0 - grams["perfumer's alcohol"], 1)
+    if 12.0 <= scent <= 18.0:
+        pts += 10  # wearable EDP strength, not a 22% blast
+    else:
+        problems.append(f"scent load {scent}g outside 12-18g")
+    if grams.get("sandalwood", 0) == max(
+            v for k, v in grams.items() if k != "perfumer's alcohol"):
         pts += 8
     else:
         problems.append("sandalwood is not the leading note")
-    if grams["iris"] >= 2 and grams["leather"] >= 2:
+    if grams.get("iris", 0) >= 1.5 and grams.get("leather", 0) >= 1.5:
         pts += 6
     else:
         problems.append("iris/leather too faint to read")
-    if grams["cardamom"] <= 1:
-        pts += 3  # cardamom is a sparkle, not a main note
-    if 70 <= grams["perfumer's alcohol"] <= 85:
-        pts += 4  # spray strength a beginner can actually wear
+    if grams.get("cardamom", 99) <= 0.5:
+        pts += 4  # cardamom is a sparkle, not a main note
 
     # 3) Simple steps in order + plain curing time.
     steps = [int(n) for n in re.findall(r"(?m)^(\d)\.\s", text)]
-    if steps == sorted(steps) and len(steps) >= 4:
+    if steps == list(range(1, len(steps) + 1)) and len(steps) >= 4:
         pts += 10
     else:
         problems.append("steps not numbered in order")
-    for word, val in [("scale", 3), ("swirl", 2), ("shake", 2),
-                      ("macerate", 5), ("cure", 3), ("dark", 2)]:
+    for word, val in [("scale", 3), ("tare", 3), ("swirl", 2),
+                      ("shake", 2), ("macerate", 5), ("cure", 3),
+                      ("dark", 2), ("paper-strip", 3)]:
         if word in low:
             pts += val
         else:
             problems.append(f"no '{word}' step detail")
-    if re.search(r"(14 days|2 weeks|3 weeks|3-4 weeks)", low):
+    if re.search(r"(21 days|14 days|2 weeks|3 weeks)", low):
         pts += 6
     else:
         problems.append("curing time not stated plainly")
 
-    # 4) Patch-test warning before wider use, with a wait and a stop rule.
-    for phrase, val in [("patch", 6), ("24 hours", 4), ("before wider use", 4),
-                        ("elbow", 3), ("itches", 2), ("flames", 2)]:
+    # 4) Patch-test warning before wider use, with wait and stop rule.
+    for phrase, val in [("patch-test", 6), ("24 hours", 4),
+                        ("before wider use", 4), ("elbow", 3),
+                        ("itches", 2), ("flames", 2),
+                        ("skin-safe", 3), ("wash off", 2)]:
         if phrase in low:
             pts += val
         else:
             problems.append(f"patch-test detail missing: {phrase}")
 
     # 5) One-pass clarity: beginner tools named, no repeated lines.
-    if "beginner" in low or "first-time" in low:
+    if "beginner" in low:
         pts += 4
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
     if len(lines) == len(set(lines)):
@@ -157,12 +180,15 @@ def main():
     best_pts, best_name, best_grams, best_text, problems = ranked[0]
     for pts, name, grams, text, probs in ranked:
         print(f"{name}: {pts} pts, {len(text)} chars, "
-              f"grams sum {sum(grams.values())}g, problems={probs}")
+              f"grams sum {round(sum(grams.values()), 1)}g, "
+              f"problems={probs}")
     assert not problems, f"winner {best_name} has problems: {problems}"
     assert len(best_text) <= 1000
-    assert sum(best_grams.values()) == 100
+    assert round(sum(best_grams.values()), 1) == 100.0
+    for note in NOTES:
+        assert note in best_text.lower(), f"missing note {note}"
 
-    out_dir = "/output"
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     try:
         os.makedirs(out_dir, exist_ok=True)
         path = os.path.join(out_dir, "entry.txt")
@@ -174,6 +200,7 @@ def main():
         path = os.path.join(out_dir, "entry.txt")
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(best_text)
+    print(best_text)
     print(f"wrote {path}: {best_name}, {len(best_text)} chars")
 
 

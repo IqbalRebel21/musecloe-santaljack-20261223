@@ -19,10 +19,12 @@ against the judge's published brief, in the judge's own order:
 
 1. On subject: all eight Santal 33 notes named, grams for a 100g batch.
 2. Every ingredient carries a gram amount in the text, the amounts sum to
-   exactly 100g, and the proportions read as sandalwood first with iris
-   and leather clearly present (cardamom kept to a 1g sparkle).
+   exactly 100.0g (84.7g alcohol + 15.3g scent, a wearable strength),
+   and the proportions read as sandalwood first (6.0g) with iris (2.0g)
+   and leather (1.5g) clearly present, cardamom a 0.3g sparkle.
 3. Numbered mixing and maceration steps a first-time maker can follow,
-   with the curing time stated plainly (14 days, rounder after 3–4 weeks).
+   with the curing time stated plainly (21 days, paper-strip checks at
+   day 7, 14 and 21).
 4. A patch-test warning: dab inside one elbow, wait 24 hours before wider
    use, stop and wash off if it stings, itches or reddens.
 5. One-pass clarity: beginner tools named (0.1g scale, 150ml glass spray
